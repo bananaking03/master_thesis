@@ -67,15 +67,15 @@ for mc = 1:MC_runs
         L_caps = 2^(N_bits_caps+N_bits);
         L_caps_extra = 2^N_bits_caps;
         % % 
-        % LSC0 = cap_tot/L_caps;
-        % AreaLSC = LSC0/cap_dens;
-        % sigmaLSC = A_vt*LSC0/sqrt(AreaLSC);
-        % mismatch_LSC0 = A_vt/sqrt(AreaLSC);
-        % % % Create the caps with mismatch
-        % caps = derrive_caps_unary(L_caps, ...
-        %     mismatch_LSC0, LSC0);
-        % 
-        % pos_thresholds = cap_to_thr_unary(caps,Vlow,Vhigh).';
+        LSC0 = cap_tot/L_caps;
+        AreaLSC = LSC0/cap_dens;
+        sigmaLSC = A_vt*LSC0/sqrt(AreaLSC);
+        mismatch_LSC0 = A_vt/sqrt(AreaLSC);
+        % % Create the caps with mismatch
+        caps = derrive_caps_unary(L_caps, ...
+            mismatch_LSC0, LSC0);
+
+        pos_thresholds = cap_to_thr_unary(caps,Vlow,Vhigh).';
 
         %---------------------------------------------------
 
@@ -118,14 +118,14 @@ end
         % C = pos_thresholds_un + pos_thresholds_bin;
         % pos_thresholds = C(:).';
 
-        pos_thresholds = reshape(pos_thresholds_bin(:) + pos_thresholds_un(:).', 1, []);
-        pos_thresholds = pos_thresholds(1:end-L_caps_extra+1);
-
-        if (N_bits_caps == 0)
-            pos_thresholds = pos_thresholds_un.';
-        end
-
-        pos_thresholds = sort(pos_thresholds);
+        % pos_thresholds = reshape(pos_thresholds_bin(:) + pos_thresholds_un(:).', 1, []);
+        % pos_thresholds = pos_thresholds(1:end-L_caps_extra+1);
+        % 
+        % if (N_bits_caps == 0)
+        %     pos_thresholds = pos_thresholds_un.';
+        % end
+        % 
+        % pos_thresholds = sort(pos_thresholds);
 
         %---------------------------------------------------------------
 
@@ -198,17 +198,23 @@ end
 
 figure;
 % boxchart(repelem(extra_caps_tested,MC_runs), SNDRs(:))
-boxchart(SNDRs(:,1:119)')
+boxchart(SNDRs(:,1:119)','WhiskerLineColor','k')
 hold on
-boxchart(SNDRs_interpol(:,1:119)')
+boxchart(SNDRs_interpol(:,1:119)','WhiskerLineColor','k')
 % boxchart(SNDRs_interpol2')
-boxchart(SNDRs_interpol3(:,1:119)')
+boxchart(SNDRs_interpol3(:,1:119)','WhiskerLineColor','k')
 xlabel('2log(capacitors)+1')
-ylabel('SNDR (dB)')
-title('SNDR vs amount of capacitors')
+xlabel('N_{bits,extra}')
+ylabel('SNDR (dB)','Color','k')
+title('SNDR vs amount of capacitors','Color','k')
 yline(ideal_SNDRs);
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'YColor', 'black')
+set(gca, 'GridColor', 'black')
 
 % legend('best SNDRs','interpolated SNDRs', '2/3 interpolated', '3/4 interpolated', 'max SNDR')
-legend('best SNDRs','interpolated SNDRs', '3/4 interpolated', 'max SNDR')
+legend('best SNDRs','interpolated SNDRs', '3/4 interpolated', 'max SNDR','Color','w','textColor','k')
 grid on
 hold off

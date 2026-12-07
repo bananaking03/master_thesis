@@ -23,5 +23,33 @@ module dither_injection(vin, dither_in, vout);
 			((V(dither_in) >= vlogic_threshold) ? dither_value : 0.0);
 
 		V(vout) <+ transition(dithered_voltage, td, trise, tfall);
+
+		// @(initial_step) begin
+        //     dither_level = 0.0;
+        //     target = 0.0;
+        //     start_time = 0.0;
+        //     start_value = 0.0;
+        // end
+
+        // @(cross(V(dither_in) - vlogic_threshold, 0)) begin
+        //     start_value = dither_level;
+        //     target = (V(dither_in) >= vlogic_threshold) ?
+        //              dither_value : 0.0;
+        //     start_time = $abstime;
+        // end
+
+        // if ($abstime - start_time < tr) begin
+        //     current_value = start_value +
+        //         (target - start_value) *
+        //         0.5 * (1.0 - cos(`M_PI *
+        //         ($abstime - start_time) / tr));
+        // end
+        // else begin
+        //     current_value = target;
+        //     dither_level = target;
+        // end
+
+        // V(vout) <+ V(vin) + current_value;
+
 	end
 endmodule

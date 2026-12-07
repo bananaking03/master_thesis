@@ -6,7 +6,6 @@ close all;
 %% Parameters
 N_bits = 6;
 Vref = 1;
-Vcm = Vref/2;
 
 % Differential input voltages
 Vin_plus  = 0.45;
@@ -26,64 +25,88 @@ else
 end
 
 %% SAR conversion
-% Only the DAC connected to the lower input is active
-DAC_correction = zeros(1,N_bits+1);
-
 current_code = 0;
+
+% Store trial and accepted DAC corrections
+trial_values = zeros(1,N_bits);
+accepted_values = zeros(1,N_bits);
 
 for k = 1:N_bits
 
-    % Binary-weighted trial correction
+    % Add next trial bit
     trial_code = current_code + 2^(N_bits-k);
 
+    % Trial DAC correction
     trial_correction = trial_code/(2^N_bits)*Vref;
 
-    % Compare the raised lower input with the higher input
+    trial_values(k) = trial_correction;
+
+    % Comparator decision
     if Vlow + trial_correction <= Vhigh
         current_code = trial_code;
     end
 
-    DAC_correction(k+1) = ...
+    % Store accepted value
+    accepted_values(k) = ...
         current_code/(2^N_bits)*Vref;
+
 end
 
-%% Generate comparator input waveforms
-time = 0:N_bits;
+%% Generate waveform
+% Two points per SAR cycle:
+% 1. Trial value
+% 2. Accepted value after comparator decision
 
-% Higher input remains constant
-Vhigh_plot = Vhigh*ones(size(time));
+time = 0:2*N_bits;
 
-% Lower input is raised by the active DAC
-Vlow_plot = Vlow + DAC_correction;
+DAC_waveform = zeros(size(time));
+DAC_waveform(1) = 0;
 
-% Assign to differential inputs
+for k = 1:N_bits
+    DAC_waveform(2*k)   = trial_values(k);
+    DAC_waveform(2*k+1) = accepted_values(k);
+end
+
+% Comparator inputs
+Vlow_waveform = Vlow + DAC_waveform;
+Vhigh_waveform = Vhigh*ones(size(time));
+
+% Assign differential inputs
 if active_plus
-    Vcomp_plus = Vlow_plot;
-    Vcomp_minus = Vhigh_plot;
+    Vcomp_plus = Vlow_waveform;
+    Vcomp_minus = Vhigh_waveform;
 else
-    Vcomp_plus = Vhigh_plot;
-    Vcomp_minus = Vlow_plot;
+    Vcomp_plus = Vhigh_waveform;
+    Vcomp_minus = Vlow_waveform;
 end
 
 %% Plot
-figure('Color','w','Position',[100 100 1000 550]);
+figure('Color','w','Position',[100 100 1100 600]);
 hold on;
 
-plot(time,Vcomp_plus,'r','LineWidth',2.5);
+% Fixed comparator input
 plot(time,Vcomp_minus,'m','LineWidth',2.5);
 
-plot(time,Vcomp_plus,'ro','MarkerFaceColor','r');
-plot(time,Vcomp_minus,'mo','MarkerFaceColor','m');
+% Moving comparator input (including trial values)
+stairs(time,Vcomp_plus,'r','LineWidth',2.5);
+
+% Mark trial values
+plot(1:2:2*N_bits-1, ...
+    Vcomp_plus(2:2:end-1), ...
+    'ro','MarkerFaceColor','r','MarkerSize',6);
 
 grid on;
 box on;
 
-xlabel('SAR clock cycle');
+xlabel('SAR conversion step');
 ylabel('Comparator input voltage (V)');
+
 title('Differential SAR ADC Operation','Color','k');
 
-lgd = legend('V_{comp+}','V_{comp-}', ...
-    'Location','best');
+lgd = legend('Fixed comparator input', ...
+             'Moving comparator input (trial and accepted)', ...
+             'Trial values', ...
+             'Location','best');
 
 set(lgd,'Color','w', ...
         'TextColor','k', ...
@@ -94,18 +117,17 @@ set(gca,'Color','w', ...
         'YColor','k', ...
         'FontSize',12);
 
-xlim([0 N_bits]);
-ylim([0 Vref*1.1]);
-xticks(0:N_bits);
+xlim([0 2*N_bits]);
+ylim([0 1.1*Vref]);
+
+% Label trial and decision points
+xticks(0:2:2*N_bits);
+xticklabels(0:N_bits);
 
 %% Results
 fprintf('Active DAC: %s\n',active_DAC);
-fprintf('Inactive DAC: %s\n', ...
-    string(~active_plus) .* "DAC+" + ...
-    string(active_plus) .* "DAC-");
-fprintf('Initial differential voltage: %.4f V\n', ...
-    abs(Vin_plus-Vin_minus));
-fprintf('Final differential voltage: %.4f V\n', ...
-    abs(Vcomp_plus(end)-Vcomp_minus(end)));
-fprintf('Final DAC correction: %.4f V\n', ...
-    DAC_correction(end));
+fprintf('Fixed input: %.4f V\n',Vhigh);
+fprintf('Moving input: %.4f V\n',Vlow);
+fprintf('Final ADC code: %s\n',dec2bin(current_code,N_bits));
+fprintf('Final differential error: %.5f V\n', ...
+    Vhigh-(Vlow+accepted_values(end)));

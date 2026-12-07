@@ -3,13 +3,13 @@ clear; close all; clc;
 Vhigh = 1;
 Vlow = -1;
 N_bits =8; % probeer meer bits
-cal_cycles = 140000;
+cal_cycles = 2000;
 N = (2048*2^-3) - 1; % fft size
 fs = 48000;  % coherent sampling
 f0 = (13/N)*fs;
 f1 = (15.24532/N)*fs;
 non_lin_parameters = [0 1 0];
-cal_len = 15000;  % need increase for more bits
+cal_len = 10000;  % need increase for more bits
 % cal_len = 10000
 % cal_len = 10001
 % N = 2048*2^4; % fft size
@@ -26,7 +26,8 @@ Vinc = 1 * LSB;
 % cal_consts = [8*10^(-5) 9*10^(-5) 10^(-4) 2*10^(-4) 3*10^(-4) 4*10^(-4)];
 % cal_consts = [10^(-3) 10^(-4) 10^(-5) 10^(-6) 10^(-7) 10^(-8)];
 % cal_consts = logspace(0, -2, 4)';
-cal_consts = linspace(0.04, 0.1, 4);
+% cal_consts = linspace(0.001, 1, 10);
+cal_consts = [0.1];
 % cal_consts = [10^-9];
 
 to_dB = @(x) 20*log10(abs(x) + eps);  % Safe dB conversion
@@ -92,6 +93,12 @@ for i = 1:num_cases
     hold on
     xlabel('calibration cycle')
     ylabel('SNDR (dB)')
+    set(gcf, 'Color', 'white')
+    set(gca, 'Color', 'white')
+    set(gca, 'XColor', 'black')
+    set(gca, 'YColor', 'black')
+    set(gca, 'GridColor', 'black')
+    title('SNDR evolution','Color','k')
 
     SNDRs_cases(i) = mean(SNDRs(end-3*cal_cycles/4:end)); 
     SNDRs_cases_max(i) = max(SNDRs); 
@@ -142,42 +149,63 @@ SNDR_ideal = 6.02*N_bits + 1.76;
 
 %% Compute SNDR
 % const_vals = logspace(1, -5, 200);   % cal_len range
-const_vals = linspace(0.04, 0.1, 200);
-scaling = (12 * 2^(N_bits)) / (2*(Vhigh-Vlow)*cal_len);
-SNDR = SNDR_ideal - 10*log10(1 + scaling .* const_vals);
-SNDR_fit = SNDR_ideal - 10*log10(1 + 16.*scaling .* const_vals);
-
-%% Compute Convergence time
-converge_times_math = 1.5*cal_len*L./(const_vals);
-% converge_times_math_fit = 10*N_vals*L/(cal_constant);
-% converge_times_math_fit = 100*N_vals*L;
-converge_times_math_fit = cal_len*log(0.05)./(2*log(1-const_vals./L));
+% const_vals = linspace(0.04, 0.1, 200);
+% 
+% L = 2^N_bits - 1;
+% 
+% k = (1:L).';
+% 
+% g = 1 - cos(k*pi/(L+1));
+% denominator = g .* ...
+%         (2*(g + ones(1,200)*lambda_reg) - const_vals*g);
+% % Normalized average threshold-error variance
+% error_variance_norm = ...
+%     (const_vals/N)*sum(1./denominator);
+% 
+% % Analytical SNDR
+% SNDR = 6.02*N_bits - 9.03 ...
+%     - 10*log10(1/12 + error_variance_norm);
+% 
+% 
+% % scaling = (12 * 2^(N_bits)) / (2*(Vhigh-Vlow)*cal_len);
+% % SNDR = SNDR_ideal - 10*log10(1 + scaling .* const_vals);
+% % SNDR_fit = SNDR_ideal - 10*log10(1 + 16.*scaling .* const_vals);
+% 
+% %% Compute Convergence time
+% converge_times_math = 1.5*cal_len*L./(const_vals);
+% % converge_times_math_fit = 10*N_vals*L/(cal_constant);
+% % converge_times_math_fit = 100*N_vals*L;
+% converge_times_math_fit = cal_len*log(0.05)./(2*log(1-const_vals./L));
 
 %% SNDR plot
 figure;
 yyaxis left
-semilogx(cal_consts, SNDRs_cases, '*','MarkerSize',12);
+% semilogx(cal_consts, SNDRs_cases, '*','MarkerSize',12);
+plot(cal_consts, SNDRs_cases, '*','MarkerSize',12);
 hold on
-semilogx(cal_consts, SNDRs_cases_max, '*','MarkerSize',12,'Color',[0.7 0 1 0.3]);
-semilogx(const_vals, SNDR, 'LineWidth', 2,'Color',[0 0 1 0.3]);
+% semilogx(cal_consts, SNDRs_cases_max, '*','MarkerSize',12,'Color',[0.7 0 1 0.3]);
+plot(cal_consts, SNDRs_cases_max, '*','MarkerSize',12,'Color',[0.7 0 1 0.3]);
+% semilogx(const_vals, SNDR, 'LineWidth', 2,'Color',[0 0 1 0.3]);
 yline(calculate_SNDR(initial_digi_out,analog_in2,N), '--r', 'initial SNDR');
 yline(calculate_SNDR(ideal_digi_out,analog_in2,N), '--r', 'ideal SNDR');
 yline(calculate_SNDR(post_calib_digi_out,analog_in2,N), '--r', 'post callibration maximum SNDR');
 xlabel('cal constant');
 ylabel('SNDR achieved in last iteration (dB)');
-title('SNDR and convergence time for each cal constant');
+title('SNDR and convergence time for each cal constant','Color','k');
 grid on;
 
 yyaxis right
-semilogx(cal_consts, converge_times, '.','MarkerSize',12);
-semilogx(const_vals, converge_times_math, 'Linewidth',2,'Color',[255/255 165/255 0 0.3]);
+% semilogx(cal_consts, converge_times, '.','MarkerSize',12);
+% semilogx(const_vals, converge_times_math, 'Linewidth',2,'Color',[255/255 165/255 0 0.3]);
+semilogy(cal_consts, converge_times, '.','MarkerSize',12);
+% plot(const_vals, converge_times_math, 'Linewidth',2,'Color',[255/255 165/255 0 0.3]);
 ylabel('Convergence time (amount of cycles)')
 set(gca, 'YScale', 'log')   % <-- THIS makes right axis logarithmic
 set(gcf, 'Color', 'white')
 set(gca, 'Color', 'white')
 set(gca, 'XColor', 'black')
 set(gca, 'GridColor', 'black')
-legend('simulation averaged SNDR', 'simulation max SNDR','simulation converge times', 'theoratical converge time')
+legend('simulation averaged SNDR', 'simulation max SNDR','simulation converge times', 'theoratical converge time','Color','w','textColor','k')
 hold off;
 
 

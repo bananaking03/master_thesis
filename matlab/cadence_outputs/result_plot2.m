@@ -2,9 +2,14 @@
 %% ADC output analysis
 clearvars -except results_file
 
-Nfft = 1000;
+Nfft = 1001;
 N_bits = 10;
-f0 = 10e6;
+N = 1001;
+k = 111;
+
+Ts = 11e-9;
+Fs = 1/Ts;
+f0 = k/N*Fs;
 
 % results_file = 'results_done_matdeltareg_dis_va.csv';
 % results_file = 'results_done_dis_va.csv';
@@ -13,15 +18,15 @@ results_file = 'results_done_ideal_va.csv';
 [results, timestamps] = read_histogram(results_file);
 
 % flip collumns
-results(:,:) = results(:,[2 1]);
+% results(:,:) = results(:,[2 1]);
 
 %% Extract output
 
 out = double(results(1:2:end,1));
 time = timestamps(1:2:end)*1e-9;
-out = out(1:1000);
-time = time(1:1000);
-timestamps = timestamps(1:2000);
+out = out(2:Nfft+1);
+time = time(2:Nfft+1);
+timestamps = timestamps(3:(Nfft+1)*2);
 
 % Convert to signed 10-bit two's complement
 out(out >= 2^(N_bits-1)) = ...
@@ -33,7 +38,7 @@ out_ac = out - mean(out);
 %% Sampling information
 
 dt = mean(diff(time));
-Fs = 1/dt;
+% Fs = 1/dt;
 
 N = length(out);
 
@@ -72,10 +77,28 @@ fprintf('Clipped samples: %d (%.4f%%)\n', ...
     clipped_samples, 100*clipped_samples/N);
 
 %% FFT
+
 N = length(out);
 
-Fs = 1/mean(diff(time));
-f0 = 110/1000 * Fs;
+% Fs = 1/mean(diff(time));
+
+% Actual input frequency used in the simulation
+% f0_actual = 10e6;
+f0_actual = k/N*Fs;
+
+% Frequency required for coherent sampling
+f0_coherent = k*Fs/N;
+
+fprintf('\n========== COHERENCY CHECK ==========\n');
+fprintf('Actual input frequency: %.6f MHz\n', f0_actual/1e6);
+fprintf('Coherent frequency: %.6f MHz\n', f0_coherent/1e6);
+fprintf('Frequency difference: %.3f Hz\n', ...
+    f0_actual-f0_coherent);
+fprintf('Actual number of cycles: %.8f\n', ...
+    N*f0_actual/Fs);
+
+% Use the actual frequency for the moment
+f0 = f0_actual;
 
 Y = fft(out - mean(out), N);
 
@@ -157,10 +180,10 @@ fprintf('\n\n========== IDEAL ADC COMPARISON ==========\n');
 ideal_time = (0:N-1)/Fs;
 
 % Coherent input frequency: 110 cycles over N samples
-ideal_f0 = 110*Fs/N;
+ideal_f0 = k*Fs/N;
 
 % Full-scale sine wave for a signed 10-bit ADC
-ideal_input = (2^(N_bits-1)-1)*sin(2*pi*ideal_f0*ideal_time);
+ideal_input = (2^(N_bits-1)-1)*sin(2*pi*ideal_f0*(ideal_time + 1.074*10^-9));
 
 % Ideal quantization
 ideal_out = round(ideal_input);
@@ -206,7 +229,7 @@ ideal_ENOB = (ideal_SNDR-1.76)/6.02;
 
 fprintf('Number of samples: %d\n', N);
 fprintf('Input frequency: %.6f MHz\n', ideal_f0/1e6);
-fprintf('Number of input cycles: %.0f\n', 110);
+fprintf('Number of input cycles: %.0f\n', 111);
 fprintf('Fundamental bin: %d\n', ideal_fundamental_bin);
 
 fprintf('\nIdeal ADC SNDR: %.2f dB\n', ideal_SNDR);
@@ -257,3 +280,4 @@ set(gcf, 'Color', 'w');
 
 %% different way 
 SNDR = calculate_SNDR(out_ac,ideal_input,N)
+SNDR = calculate_SNDR(ideal_input,out_ac,N)

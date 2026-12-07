@@ -3,7 +3,7 @@ clear; close all; clc;
 Vhigh = 1;
 Vlow = -1;
 N_bits = 8;
-cal_cycles = 100000;
+cal_cycles = 50000;
 cal_len = 10000;
 N = (2048*2^-3) - 1; % fft size
 fs = 48000;  % coherent sampling
@@ -17,7 +17,7 @@ L = 2^N_bits;
 LSB = (Vhigh - Vlow) / L;
 Vinc = 1 * LSB;
 
-lambda_regs = logspace(-3, 2, 6); % regularization parameter sweep
+lambda_regs = logspace(-5, 5, 11); % regularization parameter sweep
 
 % Create ideal thresholds
 ideal_thresholds = linspace(Vlow, Vhigh, L+1)';
@@ -53,7 +53,7 @@ for i = 1:num_cases
     [digi_out, SNDRs, last_thresholds] = flash_adc_dither_sim_simple(analog_in, cal_len, cal_cycles, ...
         cal_constant, cal_cutoff, init_thresholds, Vhigh, Vlow, Vinc, N_bits, non_lin_parameters, lambda_reg, N, analog_in2);
 
-    SNDRs_cases(i) = mean(SNDRs(end-50000:end));
+    SNDRs_cases(i) = mean(SNDRs(end-3*cal_cycles/4:end)); 
     SNDRs_cases_max(i) = max(SNDRs);
 
     if max(SNDRs) <= SNDRs(1)
@@ -87,22 +87,28 @@ for i = 1:num_cases
     grid on;
 end
 
-figure;
-semilogx(lambda_regs, SNDRs_cases, '*-', 'MarkerSize', 10);
-hold on;
-semilogx(lambda_regs, SNDRs_cases_max, 'o--', 'MarkerSize', 8);
-yline(calculate_SNDR(initial_digi_out, analog_in2, N), '--r', 'Initial SNDR');
-yline(calculate_SNDR(ideal_digi_out, analog_in2, N), '--g', 'Ideal SNDR');
-yline(calculate_SNDR(post_calib_digi_out, analog_in2, N), '--m', 'Post-calibration SNDR');
-xlabel('lambda\\_reg');
-ylabel('SNDR (dB)');
-title('SNDR vs lambda\\_reg');
-grid on;
-legend('Final SNDR', 'Max SNDR', 'Initial SNDR', 'Ideal SNDR', 'Post-calibration SNDR', 'Location', 'best');
 
+%% Plot
 figure;
-loglog(lambda_regs, max(converge_times, 1), 's-', 'MarkerSize', 10);
-xlabel('lambda\\_reg');
+yyaxis left
+semilogx(lambda_regs, SNDRs_cases, '*', 'MarkerSize',12, 'Color',[0 0 1]);
+hold on;
+semilogx(lambda_regs, SNDRs_cases_max,'*','MarkerSize',12,'Color',[0.7 0 1 0.3]);
+yline(calculate_SNDR(initial_digi_out, analog_in2, N), '--r', 'Initial SNDR');
+yline(calculate_SNDR(ideal_digi_out, analog_in2, N), '--r', 'Ideal SNDR');
+yline(calculate_SNDR(post_calib_digi_out, analog_in2, N), '--r', 'Post-calibration SNDR');
+xlabel('\lambda_r_e_g');
+ylabel('SNDR (dB)');
+title('SNDR/convergence time vs \lambda_r_e_g}');
+grid on;
+
+yyaxis right
+loglog(lambda_regs, max(converge_times, 1), '.', 'MarkerSize', 12);
 ylabel('Convergence time (samples)');
-title('Convergence time vs lambda\\_reg');
+set(gca, 'YScale', 'log')   % <-- THIS makes right axis logarithmic
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'GridColor', 'black')
+legend('Final SNDR', 'Max SNDR', 'Initial SNDR', 'Ideal SNDR', 'Post-calibration SNDR', 'Convergence time','Color','w','textColor','k');
 grid on;

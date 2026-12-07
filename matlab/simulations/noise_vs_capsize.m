@@ -36,7 +36,20 @@ semilogx(C, SNDR_dB, 'LineWidth', 2); hold on;
 yline(SNDR_ideal_dB, '--r', 'Ideal SNDR');
 
 grid on;
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'YColor', 'black')
+set(gca, 'GridColor', 'black')
+xlabel('Sampling Capacitance (F)','FontSize',14);
+ylabel('SNDR (dB)','FontSize',14);
+title('kT/C noise vs Sampling Capacitance','Color','k','FontSize',14);
+legend('With kT/C noise', 'Ideal (quantization-limited)', 'Location', 'best','Color','w','textColor','k','FontSize',14);
+
+figure;
+semilogx(C, Pktc, 'LineWidth', 2); hold on;
+
+grid on;
 xlabel('Sampling Capacitance (F)');
-ylabel('SNDR (dB)');
-title('SNDR vs Sampling Capacitance (including kT/C noise)');
-legend('With kT/C noise', 'Ideal (quantization-limited)', 'Location', 'best');
+ylabel('kT/C (W)');
+title('kT/C vs Sampling Capacitance (including kT/C noise)');

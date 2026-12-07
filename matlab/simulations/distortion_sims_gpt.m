@@ -36,8 +36,8 @@ Xc = fft_db(x_clip);
 
 figure;
 subplot(2,1,1)
-plot(t,x,'b'); hold on;
-plot(t,x_clip,'r');
+plot(t(1:100),x(1:100),'b'); hold on;
+plot(t(1:100),x_clip(1:100),'r');
 title('Reduced Dynamic Range (Clipping)','FontSize',15,'Color','black');
 xlabel('Time (s)','FontSize',15); ylabel('Amplitude','FontSize',15);
 legend('Original','Clipped','FontSize',15);
@@ -74,8 +74,8 @@ Xh = fft_db(x_harm);
 
 figure;
 subplot(2,1,1)
-plot(t,x,'b'); hold on;
-plot(t,x_harm,'r');
+plot(t(1:100),x(1:100),'b'); hold on;
+plot(t(1:100),x_harm(1:100),'r');
 title('Harmonic Distortion','FontSize',15,'Color','black');
 xlabel('Time (s)','FontSize',15); ylabel('Amplitude','FontSize',15);
 legend('Original','Distorted','FontSize',15);
@@ -113,8 +113,8 @@ Xi = fft_db(x_IMD);
 
 figure;
 subplot(2,1,1)
-plot(t, x,'b'); hold on;
-plot(t, x_IMD,'r');
+plot(t(1:100), x(1:100),'b'); hold on;
+plot(t(1:100), x_IMD(1:100),'r');
 title('Intermodulation Distortion','FontSize',15,'Color','black');
 xlabel('Time (s)','FontSize',15); ylabel('Amplitude','FontSize',15);
 legend('Original','Distorted','FontSize',15);

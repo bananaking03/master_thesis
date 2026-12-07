@@ -2,20 +2,20 @@ clear; close all; clc;
 % change to differantial system!!!!! Check distortie
 Vhigh = 1;
 Vlow = -1;
-N_bits =10; % probeer meer bits
-cal_cycles =  500000;
+N_bits =8; % probeer meer bits
+cal_cycles =  50000;
 N = (2048*2^-3) - 1; % fft size
 fs = 48000;  % coherent sampling
 f0 = (13/N)*fs;
 f1 = (15.24532/N)*fs;
-non_lin_parameters = [0 0.9 0 0.1];
+non_lin_parameters = [0 1 0 0];
 % cal_len = 10000000/(2^5);  % need increase for more bits
 % cal_len = 10000
 % cal_len = 10001
 % N = 2048*2^4; % fft size
 analyze_spesific = 1;
 cal_cutoff = 0;
-cal_constant = 0.01;
+cal_constant = 0.1;
 lambda_reg = 0.1;
 
 save_video = true;
@@ -26,8 +26,8 @@ Vinc = 1 * LSB;
 
 % cal_consts = [8*10^(-5) 9*10^(-5) 10^(-4) 2*10^(-4) 3*10^(-4) 4*10^(-4)];
 % cal_consts = [10^(-3) 10^(-4) 10^(-5) 10^(-6) 10^(-7) 10^(-8)];
-% cal_lens = logspace(2, 5, 8)';
-cal_lens = 10^4;
+cal_lens = logspace(2, 6, 8)';
+% cal_lens = 10^4;
 % cal_lens = 10^6;
 % cal_lens = 3*10^4;
 % cal_lens = 10^6;
@@ -51,9 +51,9 @@ noisy = ideal_thresholds + noise_amp*(2*rand(size(ideal_thresholds))-1);
 noisy = sort(noisy);
 
 % now RE-MAP them to preserve spacing
-noisy = interp1(ideal_thresholds, noisy, ideal_thresholds, 'linear', 'extrap');
+% noisy = interp1(ideal_thresholds, noisy, ideal_thresholds, 'linear', 'extrap');
 
-% init_thresholds = noisy;
+init_thresholds = noisy;
 
 % Preallocate storage
 num_cases = length(cal_lens);
@@ -97,7 +97,8 @@ for i = 1:num_cases
     ylabel('SNDR (dB)')
 
     % SNDRs_cases(i) = mean(SNDRs(end-30000:end));
-    SNDRs_cases(i) = SNDRs(end);
+    % SNDRs_cases(i) = SNDRs(end);
+    SNDRs_cases(i) = mean(SNDRs(end-3*cal_cycles/4:end)); 
     SNDRs_cases_max(i) = max(SNDRs); 
 
     figure;
@@ -145,20 +146,20 @@ yyaxis left
 semilogx(cal_lens, SNDRs_cases, '*','MarkerSize',12, 'Color',[0 0 1]);
 hold on
 semilogx(cal_lens, SNDRs_cases_max, '*','MarkerSize',12,'Color',[0.7 0 1 0.3]);
-semilogx(N_vals, SNDR, 'LineWidth', 2,'Color',[0 0 1 0.3]);
-semilogx(N_vals, SNDR_fit, 'LineWidth', 2,'Color',[0 0 1]);
+% semilogx(N_vals, SNDR, 'LineWidth', 2,'Color',[0 0 1 0.3]);
+% semilogx(N_vals, SNDR_fit, 'LineWidth', 2,'Color',[0 0 1]);
 yline(calculate_SNDR(initial_digi_out,analog_in2,N), '--r', 'initial SNDR');
 yline(calculate_SNDR(ideal_digi_out,analog_in2,N), '--r', 'ideal SNDR');
 yline(calculate_SNDR(post_calib_digi_out,analog_in2,N), '--r', 'post callibration maximum SNDR');
 xlabel('callibration length');
 ylabel('SNDR achieved in last iteration (dB)');
-title('SNDR and convergency time for each cal length');
+title('SNDR and convergency time for each cal length','Color','k');
 grid on;
 
 yyaxis right
 semilogx(cal_lens, converge_times, '.','MarkerSize',12);
-semilogx(N_vals, converge_times_math, 'Linewidth',2,'Color',[255/255 165/255 0 0.3]);
-semilogx(N_vals, converge_times_math_fit, 'Linewidth',2,'Color',[255/255 165/255 0]);
+% semilogx(N_vals, converge_times_math, 'Linewidth',2,'Color',[255/255 165/255 0 0.3]);
+% semilogx(N_vals, converge_times_math_fit, 'Linewidth',2,'Color',[255/255 165/255 0]);
 ylabel('convege time (95% of final SNDR)');
 set(gca, 'YScale', 'log')   % <-- THIS makes right axis logarithmic
 set(gcf, 'Color', 'white')
@@ -166,7 +167,7 @@ set(gca, 'Color', 'white')
 set(gca, 'XColor', 'black')
 set(gca, 'GridColor', 'black')
 title('SNDR and convergency time for each cal length','Color','black');
-legend('simulation averaged SNDR', 'simulation max SNDR','theoretical SNDR', 'adjusted SNDR', 'simulation converge times', 'theoratical converge time', 'adjusted converge time')
+legend('simulation averaged SNDR', 'simulation max SNDR', 'simulation converge times','Color','w','textColor','k')
 hold off;
 
 

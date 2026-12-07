@@ -1,0 +1,71 @@
+module CDAC_sh_combined (
+    Sgnd, Vref, gnd, vin, sample, vout
+);
+    parameter real vclock_threshold = 0.5; // Voltage interpreted as clock high.
+	parameter real Rs = 1;
+
+	input vin;               // Analog input voltage.
+	input sample;               // Sampling clock.
+	output vout;             // Nonlinear buffered output voltage.
+    input [12:0] Sgnd;
+    input Vref;
+    input gnd;
+	electrical vin, sample, vout;
+    electrical [12:0] Sgnd;
+    electrical Vref;
+    electrical gnd;
+
+    integer dac_code;
+    integer bit_value [0:13];
+
+    real vout_target;
+    real Vsample;
+
+    integer i;
+    genvar bit_idx;
+
+    // Read the electrical input bits
+    generate
+        for (bit_idx = 0; bit_idx < 14; bit_idx = bit_idx + 1) begin : gen_bits
+            analog begin
+                bit_value[bit_idx] =
+                    (V(Sgnd[bit_idx], gnd) < vlogic_threshold) ? 1 : 0;
+            end
+        end
+    endgenerate
+
+    analog begin
+        @(initial_step)
+            Vsample = V(vout, gnd);
+
+        // Convert binary input to integer
+        dac_code = 0;
+
+        for (i = 0; i < 14; i = i + 1) begin
+            dac_code = dac_code + bit_value[i] * (1 << i);
+        end
+
+        // Calculate DAC output voltage
+        vout_target =
+            Vsample + dac_code * V(Vref, gnd) / 8192.0;
+
+        // Sample input when DAC code is zero
+        if (V(sample) >= vclock_threshold) begin
+            Vsample = V(vin, gnd);
+            V(vout, gnd) <+ V(vin, gnd);
+        end else begin
+            V(vout, gnd) <+ vout_target;
+        end
+    end
+
+	// analog begin;
+	// 	@(initial_step)
+	// 		V(vout) <+ 0.0;
+
+	// 	if (V(sample) >= vclock_threshold) begin
+	// 	//	V(vout) <+ V(vin);
+	// 		I(vout) <+ (V(vout)-V(vin))/Rs;
+	// 	end
+	// 	// When clk is low, there is no contribution: vout is disconnected.
+	// end
+endmodule
