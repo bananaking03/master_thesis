@@ -3,7 +3,7 @@ clear; close all; clc;
 Vhigh = 1;
 Vlow = -1;
 N_bits = 8;
-cal_cycles = 50000;
+cal_cycles = 1000000;
 cal_len = 10000;
 N = (2048*2^-3) - 1; % fft size
 fs = 48000;  % coherent sampling
@@ -112,3 +112,64 @@ set(gca, 'XColor', 'black')
 set(gca, 'GridColor', 'black')
 legend('Final SNDR', 'Max SNDR', 'Initial SNDR', 'Ideal SNDR', 'Post-calibration SNDR', 'Convergence time','Color','w','textColor','k');
 grid on;
+
+%% Thesis plots
+
+% theoretical SNDR
+lambda_sweep = logspace(log10(min(lambda_regs)), log10(max(lambda_regs)), 800);
+
+SNDR_theo = zeros(size(lambda_sweep));
+
+for i = 1:length(lambda_sweep)
+    SNDR_theo(i) = theo_SNDR( ...
+        N_bits, cal_len, cal_constant, lambda_sweep(i));
+end
+
+% plot SNDR
+figure;
+semilogx(lambda_regs, SNDRs_cases, '*', 'MarkerSize',12, 'Color',[0 0 1]);
+hold on;
+semilogx(lambda_regs, SNDRs_cases_max,'*','MarkerSize',12,'Color',[0.7 0 1 0.3]);
+semilogx(lambda_sweep, SNDR_theo,'.','MarkerSize',12);
+yline(calculate_SNDR(initial_digi_out, analog_in2, N), '--r', 'Initial SNDR');
+yline(calculate_SNDR(ideal_digi_out, analog_in2, N), '--r', 'Ideal SNDR');
+yline(calculate_SNDR(post_calib_digi_out, analog_in2, N), '--r', 'Post-calibration SNDR');
+xline(1,'-b','parameter decision','FontSize',15);
+xlabel('\lambda_r_e_g');
+ylabel('SNDR (dB)');
+% title('SNDR/convergence time vs \lambda_r_e_g}');
+grid on;
+xlim([0.01 10])
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'YColor', 'black')
+set(gca, 'FontSize', 25)
+set(gca, 'GridColor', 'black')
+legend('Final SNDR', 'Max SNDR', 'Theoretical SNDR','Initial SNDR', 'Ideal SNDR', 'Post-calibration SNDR','Parameter decision','Color','w','textColor','k');
+
+%% theoretical convergence time
+conv_times_theo = zeros(size(lambda_sweep));
+
+for i = 1:length(lambda_sweep)
+    conv_times_theo(i) = theo_time(N_bits, cal_constant, lambda_sweep(i))*cal_len;
+end
+
+% plot Convergence time
+figure
+loglog(lambda_regs, max(converge_times, 1), '.', 'MarkerSize', 25);
+hold on
+loglog(lambda_sweep, conv_times_theo,'MarkerSize', 12);
+xline(1,'-b','parameter decision','FontSize',15);
+ylabel('Convergence time (samples)');
+set(gca, 'YScale', 'log')   % <-- THIS makes right axis logarithmic
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'YColor', 'black')
+set(gca, 'GridColor', 'black')
+set(gca, 'FontSize', 25)
+legend('Simulated convergence times','Theoretical convergence times','Parameter decision','Color','w','textColor','k');
+xlabel('\lambda_r_e_g');
+grid on;
+xlim([0.01 10])

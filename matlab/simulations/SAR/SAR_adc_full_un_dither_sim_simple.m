@@ -25,13 +25,31 @@ error_matrix = 0.5 * eye(L_algo) + ...
 
 % DAC_select = 1:(2^N_bits_extra)/2:L_tot/2;
 % DAC_select(50) = round(DAC_select(50)+ 0.9*2^(N_bits_extra));
+lfsr = uint16(hex2dec('ACE1')); % Initial seed
+D = zeros(cal_len,1);
 
 
 % start calibration
 for i=1:cal_cycles
 
     analog_in = input;
-    D = randi([0 1], cal_len,1);
+
+    %% create dither vector
+    % D = randi([0 1], cal_len,1);
+    for (j=1:cal_len-1)
+        % Output the least significant bit
+        D(j+1) = bitand(lfsr, 1);
+    
+        % Calculate feedback
+        feedback = bitxor(bitxor(bitget(lfsr, 16), ...
+                                 bitget(lfsr, 14)), ...
+                          bitxor(bitget(lfsr, 13), ...
+                                 bitget(lfsr, 11)));
+    
+        % Update LFSR
+        lfsr = bitshift(lfsr, 1);
+        lfsr = bitor(lfsr, uint16(feedback));
+    end
 
     % add dither
     analog_in_inc = analog_in + D*Vinc;
@@ -40,7 +58,7 @@ for i=1:cal_cycles
 
     % adc
     % adc_out = flash_adc(analog_in_amp,N_bits,Vhigh,Vlow,thresholds(1:4:end));
-    adc_out = flash_adc(analog_in_amp,N_bits-2,Vhigh,Vlow,thresholds(5:4:end));
+    adc_out = flash_adc(analog_in_amp,N_bits-2,Vhigh,Vlow,thresholds(4:4:end));
 
     LSB_algo = (Vhigh - Vlow)/L_algo;
     % digi_out = adc_out - D * (Vinc / LSB_algo);
@@ -63,15 +81,49 @@ for i=1:cal_cycles
     H_delta_matched_full = (error_matrix + lambda_reg*eye(L_algo))\H_delta;
     H_delta_matched = H_delta_matched_full(1:L_algo);
 
-%     figure;
-%     b = bar(binCenters(1:end-1), H_delta_matched);   % <-- REMOVED 'hist'
-%     b.FaceColor = 'flat';          % enable per-bar colors
-%     b.CData = repmat([0 0.447 0.741], numel(H_delta_matched), 1);  % default color
-%     b.CData(5,:) = [1 0 0];        % recolor bar #4 red
-% %     b.CData(2,:) = [1 0 0];        % recolor bar #3 red
-%     xlabel('ADC output code');
-%     ylabel('Count');
-%     title('Histogram from H\_delta_matched');
+    % Plot H_plus
+    figure;
+    b = bar(binCenters, H_plus);   % <-- REMOVED 'hist'
+    b.FaceColor = 'flat';          % enable per-bar colors
+    b.CData = repmat([0 0.447 0.741], numel(H_plus), 1);  % default color
+    b.CData(4,:) = [1 0 0];        % recolor bar #4 red
+    b.CData(3,:) = [1 0 0];        % recolor bar #3 red
+    xlabel('ADC output code');
+    ylabel('Count');
+    title('Histogram from H\_plus');
+
+    % Plot H_min
+    figure;
+    b = bar(binCenters, H_min);    % <-- REMOVED 'hist'
+    b.FaceColor = 'flat';
+    b.CData = repmat([0 0.447 0.741], numel(H_min), 1);   % default color
+    b.CData(5,:) = [1 0 0];        % recolor bar #4 red
+    b.CData(6,:) = [1 0 0];        % recolor bar #5 red
+    xlabel('ADC output code');
+    ylabel('Count');
+    title('Histogram from H\_min');
+
+    % Plot H_delta
+    figure;
+    b = bar(binCenters(1:end-1), H_delta);   % <-- REMOVED 'hist'
+    b.FaceColor = 'flat';          % enable per-bar colors
+    b.CData = repmat([0 0.447 0.741], numel(H_delta), 1);  % default color
+    b.CData(5,:) = [1 0 0];        % recolor bar #4 red
+%     b.CData(2,:) = [1 0 0];        % recolor bar #3 red
+    xlabel('ADC output code');
+    ylabel('Count');
+    title('Histogram from H\_delta');
+
+
+    figure;
+    b = bar(binCenters(1:end-1), H_delta_matched);   % <-- REMOVED 'hist'
+    b.FaceColor = 'flat';          % enable per-bar colors
+    b.CData = repmat([0 0.447 0.741], numel(H_delta_matched), 1);  % default color
+    b.CData(5,:) = [1 0 0];        % recolor bar #4 red
+%     b.CData(2,:) = [1 0 0];        % recolor bar #3 red
+    xlabel('ADC output code');
+    ylabel('Count');
+    title('Histogram from H\_delta_matched');
 
     %% update thresholds
     % threshold_update = ((abs(H_delta(1:end-1)) > cal_cutoff) .* (L_tot/(Vhigh-Vlow)) .* cal_constant.*H_delta(1:end-1))./(cal_len);

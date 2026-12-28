@@ -21,6 +21,19 @@ module digi_top #(
     wire signed [ALGO_DATA_WIDTH-1:0] calibration_data = cdac_bits_bin[N-1:N-ALGO_DATA_WIDTH]; // Use the most significant bits of cdac_bits_bin for calibration
     wire signed [DAC_CTRL_WIDTH-1:0] calibration_code = cdac_bits_bin;
 
+    reg prev_dither;
+
+	always @(posedge sar_done or negedge rst_n) begin
+        if (!rst_n) begin
+            prev_dither <= 1'b0;
+        end else begin
+            prev_dither <= dither_out;
+        end
+    end
+
+    reg signed [N-1:0] result;
+    wire signed [N-1:0] result_wo_dither = result - (prev_dither ? 4 : 0);
+
     SAR_logic #(
         .N(N)
     ) sar_logic_inst (
@@ -31,7 +44,8 @@ module digi_top #(
         .sample(sample),
         .busy(busy),
         .done(sar_done),
-        .cdac_bits_bin(cdac_bits_bin)
+        .cdac_bits_bin(cdac_bits_bin),
+        .result(result)
     );
 
     calibration_module #(

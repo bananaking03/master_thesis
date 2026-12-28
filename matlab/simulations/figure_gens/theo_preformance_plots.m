@@ -8,7 +8,7 @@ N = 10000;
 mu = 0.1;
 
 Vrange = 2;                  % Vhigh - Vlow
-lambda_bar = 0.1;           % Normalized regularization parameter
+lambda_bar = 1;           % Normalized regularization parameter
 
 % Corresponding unnormalized regularization parameter
 lambda_reg = lambda_bar*N/Vrange;
@@ -44,7 +44,7 @@ for i = 1:length(lambda_sweep)
 end
 
 %% 4. Sweep ADC resolution
-N_bits_sweep = 6:12;
+N_bits_sweep = 6:10;
 
 SNDR_bits = zeros(size(N_bits_sweep));
 
@@ -88,7 +88,7 @@ plot(N_bits_sweep, SNDR_bits, '-o', 'LineWidth', 1.5);
 hold on;
 
 % Ideal quantization-limited SNDR
-SNDR_ideal = 6.02*N_bits_sweep - 9.03;
+SNDR_ideal = 6.02*N_bits_sweep + 1.76;
 plot(N_bits_sweep, SNDR_ideal, '--', 'LineWidth', 1.2);
 
 grid on;
@@ -98,7 +98,7 @@ title('Effect of ADC resolution');
 legend('Including threshold error', 'Ideal quantization', ...
     'Location', 'northwest');
 
-sgtitle('Analytical SNDR dependence on calibration parameters');
+sgtitle('Analytical SNDR dependence on calibration parameters','Color', 'k');
 
 % Apply white background and black text/grid to every axes
 all_axes = [ax1 ax2 ax3 ax4];
@@ -116,6 +116,65 @@ end
 
 % Make all labels and titles black
 set(findall(gcf, 'Type', 'text'), 'Color', 'k');
+
+%% plot seperately
+
+% mu
+figure('Color', 'w');
+plot(mu_sweep, SNDR_mu, 'LineWidth', 1.5);
+grid on;
+xlabel('$\mu$', 'Interpreter', 'latex');
+ylabel('SNDR (dB)');
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'YColor', 'black')
+set(gca, 'FontSize', 25)
+set(gca, 'GridColor', 'black')
+
+% N
+figure('Color', 'w');
+semilogx(N_sweep, SNDR_N, 'LineWidth', 1.5);
+grid on;
+xlabel('Number of samples $N$', 'Interpreter', 'latex');
+ylabel('SNDR (dB)');
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'YColor', 'black')
+set(gca, 'FontSize', 25)
+set(gca, 'GridColor', 'black')
+
+% Regularization
+figure('Color', 'w');
+semilogx(lambda_sweep, SNDR_lambda, 'LineWidth', 1.5);
+% semilogx(lambda_sweep,)
+grid on;
+xlabel('$\bar{\lambda}_{\mathrm{reg}}$', 'Interpreter', 'latex');
+ylabel('SNDR (dB)');
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'YColor', 'black')
+set(gca, 'FontSize', 25)
+set(gca, 'GridColor', 'black')
+
+% ADC resolution
+figure('Color', 'w');
+plot(N_bits_sweep, SNDR_bits, '-o', 'LineWidth', 1.5);
+hold on;
+plot(N_bits_sweep, SNDR_ideal, '--', 'LineWidth', 1.2);
+grid on;
+xlabel('$N_{\mathrm{bits}}$', 'Interpreter', 'latex');
+ylabel('SNDR (dB)');
+legend('Including threshold error', 'Ideal quantization', ...
+    'Location', 'northwest','Color','w','textColor','k');
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'YColor', 'black')
+set(gca, 'FontSize', 25)
+set(gca, 'GridColor', 'black')
 
 
 

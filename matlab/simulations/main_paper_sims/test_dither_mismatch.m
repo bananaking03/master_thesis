@@ -17,7 +17,7 @@ analyze_spesific = 1;
 cal_cutoff = 0;
 cal_constant = 0.1;
 lambda_reg = 0.1;
-cal_len = 5000;
+cal_len = 10000;
 
 save_video = true;
 

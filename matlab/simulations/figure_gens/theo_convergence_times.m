@@ -4,9 +4,9 @@ clear; close all; clc;
 
 %% Parameters
 N_bits = 10;
-N = 40000;
+N = 10000;
 mu = 0.1;
-lambda_bar = 0.2;
+lambda_bar = 1;
 
 fs = 48000;                 % Sampling frequency
 
@@ -107,7 +107,7 @@ set(gca, 'Color','w', ...
 N_bits = 8;
 N = 10000;
 mu = 0.1;
-lambda_bar = 0.1;
+lambda_bar = 1;
 
 fs = 48000;
 Vrange = 2;
@@ -243,6 +243,75 @@ for i = 1:length(all_axes)
 end
 
 set(findall(gcf,'Type','text'),'Color','k');
+
+%% seperate plots
+
+% plot mu sweep
+figure('Color','w');
+semilogy(mu_sweep, samples_mu_RMS, 'LineWidth', 1.5);
+hold on;
+semilogy(mu_sweep, samples_mu_worst, '--', 'LineWidth', 1.5);
+grid on;
+ylabel('Total samples required');
+legend('RMS','Worst case','Location','best','Color','w','textColor','k');
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'FontSize', 25)
+set(gca, 'YColor', 'black')
+set(gca, 'GridColor', 'black')
+
+
+% Plot regularization sweep
+figure('Color','w');
+semilogy(lambda_sweep, samples_lambda_RMS, 'LineWidth', 1.5);
+hold on;
+semilogy(lambda_sweep, samples_lambda_worst, '--', 'LineWidth', 1.5);
+grid on;
+xlabel('\bar{\lambda}_{reg}');
+ylabel('Total samples required');
+legend('RMS','Worst case','Location','best','Color','w','textColor','k');
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'YColor', 'black')
+set(gca, 'FontSize', 25)
+set(gca, 'GridColor', 'black')
+
+
+% Plot ADC resolution sweep
+figure('Color','w');
+semilogy(N_bits_sweep, samples_bits_RMS, '-o', 'LineWidth', 1.5);
+hold on;
+semilogy(N_bits_sweep, samples_bits_worst, '--o', 'LineWidth', 1.5);
+grid on;
+xlabel('N_{bits}');
+ylabel('Total samples required');
+legend('RMS','Worst case','Location','best','Color','w','textColor','k');
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'FontSize', 25)
+set(gca, 'YColor', 'black')
+set(gca, 'GridColor', 'black')
+
+
+% Plot N sweep
+figure('Color','w');
+loglog(N_sweep,samples_N_RMS,'LineWidth',1.5);
+hold on;
+loglog(N_sweep,samples_N_worst,'--','LineWidth',1.5);
+grid on;
+xlabel('Samples per calibration update, N');
+ylabel('Total samples required');
+legend('RMS','Worst case','Location','best','Color','w','textColor','k');
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'FontSize', 25)
+set(gca, 'YColor', 'black')
+set(gca, 'GridColor', 'black')
+
 
 
 

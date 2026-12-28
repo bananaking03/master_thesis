@@ -71,7 +71,7 @@ plot([actual_thresholds(dnl_idx) actual_thresholds(dnl_idx+1)], ...
 
 % Show ideal LSB width for comparison
 plot([ideal_thresholds(dnl_idx) ideal_thresholds(dnl_idx+1)], ...
-     [y_dnl-0.35 y_dnl-0.35], '--k', 'LineWidth', 2,'Color','yellow');
+     [y_dnl-0.35 y_dnl-0.35], '--k', 'LineWidth', 2,'Color','green');
 
 grid on;
 box on;

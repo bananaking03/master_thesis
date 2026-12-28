@@ -2,20 +2,45 @@
 %% ADC output analysis
 clearvars -except results_file
 
-Nfft = 1001;
+% Nfft = 1001;
+Nfft = 100;
 N_bits = 10;
-N = 1001;
-k = 111;
+% N = 1001;
+% k = 111;
+N = 100;
+k = 11;
 
 Ts = 11e-9;
 Fs = 1/Ts;
 f0 = k/N*Fs;
 
 % results_file = 'results_done_matdeltareg_dis_va.csv';
+% results_file = 'results_done_matdeltareg_va.csv';
 % results_file = 'results_done_dis_va.csv';
-results_file = 'results_done_ideal_va.csv';
+% results_file = 'results_done_ideal_va.csv';
+% results_file = 'results_done_ideal_10M_va.csv';
+% results_file = 'results_done_ideal_10M2_va.csv';
+results_file = 'results_done_mis_va.csv';
 
-[results, timestamps] = read_histogram(results_file);
+% [results, timestamps] = read_histogram(results_file);
+data = readtable(results_file, ...
+        'VariableNamingRule', 'preserve');
+
+% First column contains timestamps
+timestamps = data{:,1};
+results = data{:,2};
+
+%% Remove duplicate timestamps
+
+[~, idx] = unique(timestamps, 'stable');
+
+data = data(idx,:);
+timestamps = timestamps(idx);
+
+%% Determine histogram size
+
+N_bins = width(data) - 1;
+N_times = height(data);
 
 % flip collumns
 % results(:,:) = results(:,[2 1]);
@@ -23,7 +48,7 @@ results_file = 'results_done_ideal_va.csv';
 %% Extract output
 
 out = double(results(1:2:end,1));
-time = timestamps(1:2:end)*1e-9;
+time = timestamps(1:2:end)*1e-9 - 11*10^(-9)+0.0503e-09;
 out = out(2:Nfft+1);
 time = time(2:Nfft+1);
 timestamps = timestamps(3:(Nfft+1)*2);
@@ -86,7 +111,7 @@ N = length(out);
 % f0_actual = 10e6;
 f0_actual = k/N*Fs;
 
-% Frequency required for coherent sampling
+% Frequency required for coherent sampling, was 10.08082826264645M
 f0_coherent = k*Fs/N;
 
 fprintf('\n========== COHERENCY CHECK ==========\n');
@@ -107,13 +132,20 @@ magnitudeSpectrum = abs(Y)/N;
 
 %% Single-sided power spectrum
 P2 = abs(Y).^2/N^2;
-P1 = P2(1:N/2+1);
-P1(2:end-1) = 2*P1(2:end-1);
+P1 = P2(1:floor(N/2)+1);
+
+% Correct scaling for odd and even FFT lengths
+if mod(N,2) == 0
+    P1(2:end-1) = 2*P1(2:end-1);
+else
+    P1(2:end) = 2*P1(2:end);
+end
 
 frequency_single = (0:N/2)*Fs/N;
 
 %% SNDR calculation
-fundamental_bin = 111;
+% fundamental_bin = 112;
+fundamental_bin = 12;
 signal_power = P1(fundamental_bin);
 
 harmonic_bins = [];
@@ -142,6 +174,8 @@ fprintf('SNR:  %.2f dB\n', SNR);
 fprintf('THD:  %.2f dB\n', THD);
 fprintf('ENOB: %.2f bits\n', (SNDR-1.76)/6.02);
 
+magnitude_dis = magnitudeSpectrum;
+
 %% Plot time-domain signal
 figure;
 plot(timestamps(1:2:end), out, 'o-');
@@ -162,7 +196,7 @@ xlim([0 Fs/2]);
 
 %% Plot single-sided spectrum in dB
 figure;
-plot(frequency_single, 10*log10(P1 + eps));
+plot(frequency_single, 10*log10(P1 + eps),'.');
 grid on;
 xlabel('Frequency (Hz)');
 ylabel('Power (dB)');
@@ -183,7 +217,8 @@ ideal_time = (0:N-1)/Fs;
 ideal_f0 = k*Fs/N;
 
 % Full-scale sine wave for a signed 10-bit ADC
-ideal_input = (2^(N_bits-1)-1)*sin(2*pi*ideal_f0*(ideal_time + 1.074*10^-9));
+% ideal_input = (2^(N_bits-1)-1)*sin(2*pi*ideal_f0*(ideal_time + 1.074*10^-9));
+ideal_input = (2^(N_bits-1)-1)*sin(2*pi*ideal_f0*(time));
 
 % Ideal quantization
 ideal_out = round(ideal_input);
@@ -201,8 +236,14 @@ ideal_magnitudeSpectrum = abs(ideal_Y)/N;
 
 % Single-sided power spectrum
 ideal_P2 = abs(ideal_Y).^2/N^2;
-ideal_P1 = ideal_P2(1:N/2+1);
-ideal_P1(2:end-1) = 2*ideal_P1(2:end-1);
+ideal_P1 = ideal_P2(1:floor(N/2)+1);
+
+% Correct scaling for odd and even FFT lengths
+if mod(N,2) == 0
+    ideal_P1(2:end-1) = 2*ideal_P1(2:end-1);
+else
+    ideal_P1(2:end) = 2*ideal_P1(2:end);
+end
 
 ideal_frequency_single = (0:N/2)*Fs/N;
 
@@ -281,3 +322,145 @@ set(gcf, 'Color', 'w');
 %% different way 
 SNDR = calculate_SNDR(out_ac,ideal_input,N)
 SNDR = calculate_SNDR(ideal_input,out_ac,N)
+
+%% Calculate compensated dis
+
+results_file = 'results_done_matdeltareg_dis_va.csv';
+data = readtable(results_file, ...
+        'VariableNamingRule', 'preserve');
+
+timestamps = data{:,1};
+results = data{:,2};
+
+[~, idx] = unique(timestamps, 'stable');
+
+data = data(idx,:);
+timestamps = timestamps(idx);
+
+N_bins = width(data) - 1;
+N_times = height(data);
+
+out = double(results(1:2:end,1));
+time = timestamps(1:2:end)*1e-9 - 11*10^(-9)+0.0503e-09;
+out = out(2:Nfft+1);
+time = time(2:Nfft+1);
+timestamps = timestamps(3:(Nfft+1)*2);
+
+% Convert to signed 10-bit two's complement
+out(out >= 2^(N_bits-1)) = ...
+    out(out >= 2^(N_bits-1)) - 2^N_bits;
+
+% Remove DC offset for spectral analysis
+out_ac = out - mean(out);
+
+dt = mean(diff(time));
+% Fs = 1/dt;
+
+N = length(out);
+
+% Use the actual number of samples if Nfft is too small
+if Nfft < N
+    warning('Nfft is smaller than the number of samples. Increasing Nfft.');
+    Nfft = 2^nextpow2(N);
+end
+N = length(out);
+
+% Fs = 1/mean(diff(time));
+
+% Actual input frequency used in the simulation
+% f0_actual = 10e6;
+f0_actual = k/N*Fs;
+
+% Frequency required for coherent sampling, was 10.08082826264645M
+f0_coherent = k*Fs/N;
+
+% Use the actual frequency for the moment
+f0 = f0_actual;
+
+Y = fft(out - mean(out), N);
+
+frequency = (0:N-1)*Fs/N;
+magnitudeSpectrum = abs(Y)/N;
+magnitude_dis_comp = magnitudeSpectrum;
+
+%% Calculate mismatch result
+
+results_file = 'results_done_mis_va.csv';
+data = readtable(results_file, ...
+        'VariableNamingRule', 'preserve');
+
+timestamps = data{:,1};
+results = data{:,2};
+
+[~, idx] = unique(timestamps, 'stable');
+
+data = data(idx,:);
+timestamps = timestamps(idx);
+
+N_bins = width(data) - 1;
+N_times = height(data);
+
+out = double(results(1:2:end,1));
+time = timestamps(1:2:end)*1e-9 - 11*10^(-9)+0.0503e-09;
+out = out(2:Nfft+1);
+time = time(2:Nfft+1);
+timestamps = timestamps(3:(Nfft+1)*2);
+
+% Convert to signed 10-bit two's complement
+out(out >= 2^(N_bits-1)) = ...
+    out(out >= 2^(N_bits-1)) - 2^N_bits;
+
+% Remove DC offset for spectral analysis
+out_ac = out - mean(out);
+
+dt = mean(diff(time));
+% Fs = 1/dt;
+
+N = length(out);
+
+% Use the actual number of samples if Nfft is too small
+if Nfft < N
+    warning('Nfft is smaller than the number of samples. Increasing Nfft.');
+    Nfft = 2^nextpow2(N);
+end
+N = length(out);
+
+% Fs = 1/mean(diff(time));
+
+% Actual input frequency used in the simulation
+% f0_actual = 10e6;
+f0_actual = k/N*Fs;
+
+% Frequency required for coherent sampling, was 10.08082826264645M
+f0_coherent = k*Fs/N;
+
+% Use the actual frequency for the moment
+f0 = f0_actual;
+
+Y = fft(out - mean(out), N);
+
+frequency = (0:N-1)*Fs/N;
+magnitudeSpectrum = abs(Y)/N;
+magnitude_mismatch = magnitudeSpectrum;
+
+%% Plot together
+figure;
+plot(ideal_frequency, ideal_magnitudeSpectrum,'.','MarkerSize',10);
+hold on
+plot(frequency, magnitude_dis,'.','MarkerSize',10);
+plot(frequency, magnitude_dis_comp,'.','MarkerSize',10);
+plot(frequency, magnitude_mismatch,'.','MarkerSize',10);
+grid on;
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+title('Ideal ADC output spectrum');
+xlim([0 Fs/2]);
+set(gca, 'Color', 'w');
+set(gcf, 'Color', 'w');
+set(gca, 'YScale', 'log')   % <-- THIS makes right axis logarithmic
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'YColor', 'black')
+set(gca, 'GridColor', 'black')
+legend('ideal','distortion added','distortion compensated','mismatch added')

@@ -5,18 +5,23 @@ Vlow = -1;
 N_bits =10; % probeer meer bits
 N_bits_algo = 8;
 N_bits_caps = 14; 
-cal_cycles = 100000;
-N = (2048*2^-3) - 1; % fft size
-fs = 48000;  % coherent sampling
-f0 = (13/N)*fs;
+cal_cycles = 36;
+% N = (2048*2^-3) - 1; % fft size
+N = 100;
+% fs = 48000;  % coherent sampling
+fs = 1/(11*10^-9);
+% f0 = (13/N)*fs;
+f0 = (11/N)*fs;
 f1 = (15.24532/N)*fs;
+% f1 = f0;
 LSC = 10^-15; % least signifigant capacitance
 % LSC = 10^-18;
-mismatch_LSC = 0.1;
+% mismatch_LSC = 0.1;
+mismatch_LSC = 0;
 % mismatch_LSC = 0;
 non_lin_parameters = [0 0.9 0 0.1];
 % cal_len = 5000000;  % need increase for more bits
-cal_len = 20000;
+cal_len = 10000;
 % cal_len = 10001
 % N = 2048*2^4; % fft size
 analyze_spesific = 1;
@@ -63,7 +68,7 @@ SNDRs = zeros(cal_cycles,1);
 
 % analog_in = 0.5 + 0.5*sin(2*pi*20*t);
 t = (0:1/fs:(cal_len-1)/fs)';
-analog_in =sin(2*pi*f1*t);
+analog_in =sin(2*pi*f1*(t + 3.083334e-9));
 % analog_in = mod(t,1);
 
 t = (0:1/fs:(cal_len-1)/fs)';
@@ -96,7 +101,7 @@ for i = 1:num_cases
 
     figure;
     final_INL = (last_thresholds(1:end-1)-ideal_thresholds)/LSB;
-    plot(final_INL);
+    plot(final_INL(1:4:end));
     xlabel('threshold')
     ylabel('INL error')
 

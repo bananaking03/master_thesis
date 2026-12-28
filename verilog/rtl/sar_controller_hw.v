@@ -10,7 +10,8 @@ module SAR_logic #(
     output reg              sample,       // sampling phase (asserted during sample)
     output reg              busy,
     output reg              done,
-    output reg signed [N-1:0] cdac_bits_bin
+    output reg signed [N-1:0] cdac_bits_bin,
+    reg signed [N-1:0] result
 );
 
     // FSM states
@@ -21,7 +22,6 @@ module SAR_logic #(
 
     reg [1:0] state, next_state;
     reg [$clog2(N)-1:0] bit_idx;
-	reg signed [N-1:0] result;
 
     // Single-block FSM and conversion control (synchronous)
     always @(negedge clk or negedge rst_n) begin

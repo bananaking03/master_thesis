@@ -3,7 +3,7 @@ clear; close all; clc;
 Vhigh = 1;
 Vlow = -1;
 N_bits =8; % probeer meer bits
-cal_cycles = 2000;
+cal_cycles = 100000;
 N = (2048*2^-3) - 1; % fft size
 fs = 48000;  % coherent sampling
 f0 = (13/N)*fs;
@@ -15,7 +15,7 @@ cal_len = 10000;  % need increase for more bits
 % N = 2048*2^4; % fft size
 analyze_spesific = 1;
 cal_cutoff = 0;
-lambda_reg = 0.1;
+lambda_reg = 1;
 
 save_video = true;
 
@@ -26,8 +26,9 @@ Vinc = 1 * LSB;
 % cal_consts = [8*10^(-5) 9*10^(-5) 10^(-4) 2*10^(-4) 3*10^(-4) 4*10^(-4)];
 % cal_consts = [10^(-3) 10^(-4) 10^(-5) 10^(-6) 10^(-7) 10^(-8)];
 % cal_consts = logspace(0, -2, 4)';
+cal_consts = logspace(-3, 0, 10)';
 % cal_consts = linspace(0.001, 1, 10);
-cal_consts = [0.1];
+% cal_consts = [0.1];
 % cal_consts = [10^-9];
 
 to_dB = @(x) 20*log10(abs(x) + eps);  % Safe dB conversion
@@ -207,5 +208,67 @@ set(gca, 'XColor', 'black')
 set(gca, 'GridColor', 'black')
 legend('simulation averaged SNDR', 'simulation max SNDR','simulation converge times', 'theoratical converge time','Color','w','textColor','k')
 hold off;
+
+%% Thesis plots
+
+% theoretical SNDR
+mu_sweep = linspace(min(cal_consts), max(cal_consts), 800);
+
+SNDR_theo = zeros(size(mu_sweep));
+
+for i = 1:length(mu_sweep)
+    SNDR_theo(i) = theo_SNDR( ...
+        N_bits, cal_len, mu_sweep(i), lambda_reg);
+end
+
+% plot SNDR
+figure;
+plot(cal_consts, SNDRs_cases, '*','MarkerSize',25);
+hold on
+% semilogx(cal_consts, SNDRs_cases_max, '*','MarkerSize',12,'Color',[0.7 0 1 0.3]);
+plot(cal_consts, SNDRs_cases_max, '*','MarkerSize',12,'Color',[0.7 0 1 0.3]);
+semilogx(mu_sweep, SNDR_theo,'.','MarkerSize',12);
+yline(calculate_SNDR(initial_digi_out, analog_in2, N), '--r', 'Initial SNDR');
+yline(calculate_SNDR(ideal_digi_out, analog_in2, N), '--r', 'Ideal SNDR');
+yline(calculate_SNDR(post_calib_digi_out, analog_in2, N), '--r', 'Post-calibration SNDR');
+xline(0.1,'-b','parameter decision','FontSize',15);
+xlabel('\mu');
+ylabel('SNDR (dB)');
+% title('SNDR/convergence time vs \lambda_r_e_g}');
+grid on;
+% xlim([0.01 10^5])
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'YColor', 'black')
+set(gca, 'FontSize', 25)
+set(gca, 'GridColor', 'black')
+legend('Final SNDR', 'Max SNDR', 'Theoretical SNDR','Initial SNDR', 'Ideal SNDR', 'Post-calibration SNDR','Parameter decision','Color','w','textColor','k');
+
+%% theoretical convergence time
+conv_times_theo = zeros(size(mu_sweep));
+
+for i = 1:length(mu_sweep)
+    conv_times_theo(i) = theo_time(N_bits, mu_sweep(i), lambda_reg)*cal_len;
+end
+
+% plot Convergence time
+figure
+semilogy(cal_consts, max(converge_times, 1), '.', 'MarkerSize', 25);
+hold on
+semilogy(mu_sweep, conv_times_theo,'MarkerSize', 12);
+xline(0.1,'-b','parameter decision','FontSize',15);
+ylabel('Convergence time (samples)');
+set(gca, 'YScale', 'log')   % <-- THIS makes right axis logarithmic
+set(gcf, 'Color', 'white')
+set(gca, 'Color', 'white')
+set(gca, 'XColor', 'black')
+set(gca, 'YColor', 'black')
+set(gca, 'FontSize', 25)
+set(gca, 'GridColor', 'black')
+legend('Simulated convergence times','Theoretical convergence times','Parameter decision','Color','w','textColor','k');
+xlabel('\mu');
+grid on;
+% xlim([0.01 10^5])
 
 
